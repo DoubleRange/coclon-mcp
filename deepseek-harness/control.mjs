@@ -35,7 +35,8 @@ export class ControlPanel {
   })();try{return await this.busy;}finally{this.busy=null;}
  }
  async browse(query='',scope='following'){
-  if(typeof query!=='string'||query.length>100)throw Error('搜索内容过长');if(!['following','all'].includes(scope))throw Error('人物范围无效');const saved=await read(this.file),token=saved?.baseUrl===this.origin?saved.token:null;if(!token&&scope==='following')return {people:[],requiresAccount:true};const result=await this.json((token?'/v1/people':'/api/creators')+'?scope='+scope+'&q='+encodeURIComponent(query),token);
+  if(typeof query!=='string'||query.length>100)throw Error('搜索内容过长');if(!['following','saved','all'].includes(scope))throw Error('人物范围无效');const saved=await read(this.file),token=saved?.baseUrl===this.origin?saved.token:null;if(!token&&scope!=='all')return {people:[],requiresAccount:true};
+  const result=await this.json((token?'/v1/people':'/api/creators')+'?scope='+scope+'&q='+encodeURIComponent(query),token);
   return {people:(result.creators||[]).map(person=>({slug:person.slug,followed:person.followed===true,name:person.name||'',headline:(person.role||person.publicExpert?.headline||'').slice(0,100),intro:(person.intro||'').slice(0,700),experience:(person.experienceSummaries||[]).filter(x=>typeof x==='string').slice(0,2).map(x=>x.slice(0,160)),portraitUrl:this.image(person.portraitUrl),roles:(person.professions||[]).map(r=>this.role({...r,personaSlug:person.slug,name:person.name}))}))};
  }
  image(value){try{const u=new URL(value,this.origin);return u.origin===this.origin&&(u.pathname.startsWith('/api/site/assets/')||u.pathname.startsWith('/assets/'))?u.href:'';}catch{return '';}}

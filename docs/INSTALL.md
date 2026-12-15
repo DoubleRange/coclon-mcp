@@ -1,14 +1,20 @@
-# C.AI 接入指南
+# COCLON 接入指南
 
-供用户和 Agent 共同读取。版本：1.5.0，2026-11-05。
+供用户和 Agent 共同读取。版本：1.6.0，2026-12-15。
+
+## 用已有连接
+
+指定分身和报价已确认时直接调用 `real_work`。按姓名或任务选人用一次 `real_search`，默认返回最多五个精简候选。优先匹配指定的人，再看收藏、关注和其余已授权分身。也可以指定 `scope=saved`、`following`、`authorized` 或 `catalog`。只有 `authorized=true` 的分身才可调用。不要将空的关注列表解释成授权失败。
+
+使用笔记、名片、个人主页、形象和分身编辑功能，按工作台复制的目标申请对应的本人权限。工具列表会随授权刷新。复用同域连接，不自动发布或扩权。
 
 ## 公开试用 · 无需网页登录
 
-先读取用户给的 `/agent.json`，核对 `trial.available`。为true时默认使用1.5.0本地stdio连接器。已安装旧版时原位升级归档参数，保留同一连接名、私有凭据与其他配置，不创建重复服务器。
+先读取用户给的 `/agent.json`，核对 `trial.available`。为true时默认使用1.6.0本地stdio连接器。已安装旧版时原位升级归档参数，保留同一连接名、私有凭据与其他配置，不创建重复服务器。
 
 调用 `real_connect({trial:true,code:trial.code})`，没有code可省略。首次领取受限试用，随后保存身份持续复用；不打开网页、不问密码、不追问预算。短期码十五分钟有效，首次兑换绑定客户端，重试不重领。后续任务不必反复读取安装文档。
 
-十次成功任务由网页、MCP、API和不同分身共用；失败/取消释放，重试、安装和工具往返不额外扣次。平台承担正常报价补贴，用户cost为0。仅限公开、启用API、报价≤5积分的分身，单项最多4轮/8工具且限制材料和输出。读取real_roles的trial.remaining；不要猜测余额。
+十次成功任务由网页、MCP、API和不同分身共用；失败/取消释放，重试、安装和工具往返不额外扣次。平台承担正常报价补贴，用户cost为0。仅限公开、启用API、报价≤5积分的分身。读取real_roles的trial.remaining；不要猜测余额。
 
 用完或失败后停止，不能自动使用付费连接。用户明确选择账号、私人分身或编辑资料时才调用 `real_connect({account:true})`，复用原账号授权；确实缺少授权才展示一个链接。软件不能运行stdio时说明远程MCP的账号授权路径或网页试用，不声称所有客户端均可免登录。
 
@@ -16,18 +22,18 @@
 
 ## 自动接入
 
-先检查是否已经接入。相同服务地址下，`real`、`coclon`、`C.AI` 可能都是已有连接名称；复用其中有效的一条，不创建重复配置。通过 `real_roles` 检查已保存授权，返回正常就直接使用。分身变化只影响选择，不重新安装或重新授权。网络中断、限流或服务器暂时不可用时保留凭据，重试原请求。
+先检查是否已经接入。相同服务地址下，`real`、`coclon`、`C.AI` 可能都是已有连接名称；复用其中有效的一条，不创建重复配置。已知分身和已同意的价格就直接使用 `real_work`。只有在诊断时才需要用 `real_roles` 检查已保存的授权。分身变化只影响选择，不重新安装或重新授权。网络中断、限流或服务器暂时不可用时保留凭据，重试原请求。
 
 以下步骤仅用于确实没有连接或需要修复的客户端。Agent自行识别客户端、系统和配置路径，不要求用户回答已经能从本机确定的问题。缺少具体任务时不追问任务；接入成功只简短确认。需要授权时只展示一个链接，预算、分身与有效期在同一页面选择，不连续开窗。凭据过期、撤销或用户明确变更权限时才重新授权。
 
-1. 读取仓库根目录 `service.json`，或用户提供的 C.AI `/agent.json?profession=...`。
+1. 读取仓库根目录 `service.json`，或用户提供的 COCLON `/agent.json?profession=...`。
 2. 识别实际客户端和运行系统。优先使用原生远程 MCP 与 OAuth；客户端缺少 OAuth、仅支持 stdio 时使用下方 npx 连接器。
 3. 合并已有 MCP 配置。解析实际可执行路径，不覆盖其他连接，不安装分身 Skill，不切换主模型。
-4. 公开试用走上述路径；只有用户明确选择账号模式时，才在C.AI页面登录并选择分身、单项上限、总预算与有效期。`preferredProfession`不是授权。
+4. 公开试用走上述路径；只有用户明确选择账号模式时，才在COCLON页面登录并选择分身、单项上限、总预算与有效期。`preferredProfession`不是授权。
 5. 连接后验证 `ping`、`tools/list`、`real_roles`；安装验证不调用 `real_work`，不产生费用。
 6. 用户提供任务后，搜索已授权分身并调用。不存在或未授权时说明情况，不擅自替换分身或扩大范围。
 
-同一 Agent 重启后继续读取原私有凭据。不要把凭据存在临时目录，不要用人物 slug 作为配置文件名；连接按服务地址保存，多个人物共用该连接允许的范围。npx 1.4.0 继续读取原 `.real/mcp` 凭据及 `REAL_CONNECTOR_CONFIG`，`real-mcp` 命令继续兼容。新名称为 `coclon-mcp`；本项目提供的是网站托管归档，不声称已发布同名 npm 包。
+同一 Agent 重启后继续读取原私有凭据。不要把凭据存在临时目录，不要用人物 slug 作为配置文件名；连接按服务地址保存，多个人物共用该连接允许的范围。npx 1.6.0 继续读取原 `.real/mcp` 凭据及 `REAL_CONNECTOR_CONFIG`，`real-mcp` 命令继续兼容。新名称为 `coclon-mcp`；本项目提供的是网站托管归档，不声称已发布同名 npm 包。
 
 公开链接不包含长期密钥，不会自动取得账号权限。短期码只兑换有限试用；没有私人资料或编辑权限。安装、列表和状态查询不扣积分。支持动态重载的宿主检查实际工具后继续；需要新会话的客户端如实说明，不反复重装。
 
@@ -37,11 +43,11 @@
 
 传输：Streamable HTTP；地址为当前服务 `origin` 加 `/mcp`。
 
-OAuth：授权码 + PKCE S256，公开客户端动态注册；资源元信息 `/.well-known/oauth-protected-resource/mcp`，授权服务器元信息 `/.well-known/oauth-authorization-server`。回调地址须事先注册。账号、分身、报价上限、预算和有效期由 C.AI 授权页确认。
+OAuth：授权码 + PKCE S256，公开客户端动态注册；资源元信息 `/.well-known/oauth-protected-resource/mcp`，授权服务器元信息 `/.well-known/oauth-authorization-server`。回调地址须事先注册。账号、分身、报价上限、预算和有效期由 COCLON 授权页确认。
 
-OAuth 连接密钥限定 MCP 资源，不能拿来切换 `/v1` 主模型。到期重新登录授权；用户可在 C.AI 撤销。当前不发 refresh token。
+OAuth 连接密钥限定 MCP 资源，不能拿来切换 `/v1` 主模型。到期重新登录授权；用户可在 COCLON 撤销。当前不发 refresh token。
 
-不支持 OAuth 的远程客户端可在 C.AI「连接授权」创建受限连接，将密钥存入客户端私有 Headers：`Authorization: Bearer YOUR_PRIVATE_KEY`。不要把密钥放在 URL、提示词、公开配置或 GitHub。也可以改用 npx，免手动填密钥。
+不支持 OAuth 的远程客户端可在 COCLON「连接授权」创建受限连接，将密钥存入客户端私有 Headers：`Authorization: Bearer YOUR_PRIVATE_KEY`。不要把密钥放在 URL、提示词、公开配置或 GitHub。也可以改用 npx，免手动填密钥。
 
 ## npx
 
@@ -52,7 +58,7 @@ OAuth 连接密钥限定 MCP 资源，不能拿来切换 `/v1` 主模型。到�
   "mcpServers": {
     "real": {
       "command": "npx",
-      "args": ["--yes", "--package=REAL_ORIGIN/downloads/coclon-mcp-1.5.0.tgz", "coclon-mcp", "--url", "REAL_ORIGIN"]
+      "args": ["--yes", "--package=REAL_ORIGIN/downloads/coclon-mcp-1.6.0.tgz", "coclon-mcp", "--url", "REAL_ORIGIN"]
     }
   }
 }
@@ -70,7 +76,7 @@ OAuth 连接密钥限定 MCP 资源，不能拿来切换 `/v1` 主模型。到�
 mcp_servers:
   real:
     command: npx
-    args: [--yes, '--package=REAL_ORIGIN/downloads/coclon-mcp-1.5.0.tgz', coclon-mcp, --url, REAL_ORIGIN]
+    args: [--yes, '--package=REAL_ORIGIN/downloads/coclon-mcp-1.6.0.tgz', coclon-mcp, --url, REAL_ORIGIN]
     timeout: 150
     connect_timeout: 30
     enabled: true
@@ -81,18 +87,18 @@ mcp_servers:
 优先读取当前 `/agent.json` 的 `plugins.deepseekHarness`：提供原生插件 tarball、校验值和当前服务器地址。安装到实际正在使用的 profile；已有同一 COCLON 连接则复用，不重复安装。
 
 ```sh
-dsh plugin --profile desktop add https://sellers-sleeping-accounting-retirement.trycloudflare.com/downloads/dsh-plugin-coclon-0.1.0.tgz
+dsh plugin --profile desktop add https://sellers-sleeping-accounting-retirement.trycloudflare.com/downloads/dsh-plugin-coclon-0.6.0.tgz
 ```
 
 Web 使用实际的 `web` 或自定义 profile，不能照抄 desktop。插件也可通过插件页面或创造模式的 Plugin Manager 安装。先核对 `application: applied`，再检查 `mcp__coclon__real_connect` 和 `real_roles`；`restart-required` 表示还没有在当前运行时生效。安装检查不调用 `real_work`、不扣试用次数。
 
-沿用原私有凭据，连接只设置一次。原生包内置 1.5.0 连接器，使用官方 `@deepseek-ai/dsh-mcp-client`；不用通用 `mcpServers` JSON，不修改主模型，不额外安装 Skill。
+沿用原私有凭据，连接只设置一次。原生包内置 1.6.0 连接器，使用官方 `@deepseek-ai/dsh-mcp-client`；不用通用 `mcpServers` JSON，不修改主模型，不额外安装 Skill。
 
 完整设置、API 模型接法及实测范围：[DeepSeek Harness](DEEPSEEK-HARNESS.md)。不兼容版本可按该版官方 MCP 客户端配置使用现有通用 stdio 桥，但不能宣称本插件已在该版通过。
 
 ## WorkBuddy
 
-打开「连接器 → 自定义连接器」（旧版为「插件 → MCP 服务器」）。原生远程连接选 Streamable HTTP，地址填 C.AI `/mcp`，按支持的 OAuth 流程授权。
+打开「连接器 → 自定义连接器」（旧版为「插件 → MCP 服务器」）。原生远程连接选 Streamable HTTP，地址填 COCLON `/mcp`，按支持的 OAuth 流程授权。
 
 ```json
 {"mcpServers":{"real":{"type":"streamableHttp","url":"REAL_ORIGIN/mcp"}}}
@@ -108,7 +114,7 @@ Web 使用实际的 `web` 或自定义 profile，不能照抄 desktop。插件�
 
 适用豆包电脑版的「豆包工作」，需当前版本开放「技能 / 插件 · 连接器 · 伙伴 → 新建自定义连接器」。普通网页聊天入口不能替代连接器配置。
 
-- 有 HTTP / Streamable HTTP 入口：填 C.AI `/mcp`，使用客户端提供的 OAuth；若只支持 Headers，填写本人的受限连接密钥。
+- 有 HTTP / Streamable HTTP 入口：填 COCLON `/mcp`，使用客户端提供的 OAuth；若只支持 Headers，填写本人的受限连接密钥。
 - 有 STDIO 入口：使用本指南 npx 配置，首次调用 `real_connect` 完成浏览器授权。
 - 没有自定义连接器入口：先更新或确认账号开放情况；不要虚构已经安装完成。
 
@@ -125,7 +131,7 @@ codex mcp add real --url REAL_ORIGIN/mcp
 codex mcp login real
 ```
 
-支持 OAuth 的版本按 C.AI 页面批准连接。也可通过 `codex mcp add real -- npx --yes --package=REAL_ORIGIN/downloads/coclon-mcp-1.5.0.tgz coclon-mcp --url REAL_ORIGIN` 使用本地连接器。
+支持 OAuth 的版本按 COCLON 页面批准连接。也可通过 `codex mcp add real -- npx --yes --package=REAL_ORIGIN/downloads/coclon-mcp-1.6.0.tgz coclon-mcp --url REAL_ORIGIN` 使用本地连接器。
 
 ## Cursor
 
@@ -141,7 +147,7 @@ claude mcp add --transport http real REAL_ORIGIN/mcp
 
 ## OpenCode / OpenClaw
 
-支持子Agent独立provider时优先按[MODEL.md](MODEL.md)及[CLIENTS.md](CLIENTS.md)配置。选择MCP时使用实际客户端的原生连接接口，不把模型provider配置当作MCP配置。当前C.AI尚未逐端到端验证这两个客户端，安装后须报告实际结果。
+支持子Agent独立provider时优先按[MODEL.md](MODEL.md)及[CLIENTS.md](CLIENTS.md)配置。选择MCP时使用实际客户端的原生连接接口，不把模型provider配置当作MCP配置。当前COCLON尚未逐端到端验证这两个客户端，安装后须报告实际结果。
 
 ## 验证范围
 
@@ -149,14 +155,14 @@ claude mcp add --transport http real REAL_ORIGIN/mcp
 
 ## 调用规则
 
-原Skill本地安装与C.AI分身调用是独立入口，区别见[专家与原Skill](./PUBLIC-SKILLS.md)。安装C.AI MCP不要求先安装这些Skill。
+原Skill本地安装与COCLON分身调用是独立入口，区别见[专家与原Skill](./PUBLIC-SKILLS.md)。安装COCLON MCP不要求先安装这些Skill。
 
 - `real_roles` / `real_search`：按用户任务挑选已授权分身；公开发现不等于可调用。
 - `real_work`：必要文件由宿主读取成 `materials`；报价不超过用户批准的单项上限，预算在平台强制校验。
 - `requires_action`：仅执行当前任务已允许的工具操作，使用 `real_continue` 回传真实结果。
 - 重试：同一任务使用同一 `request_key`，避免新建重复工作。
 - 中断：`real_status` 恢复，`real_cancel` 释放待处理工作的预留积分。
-- 主模型：MCP 是委托分身，宿主保留原模型；C.AI `/v1` 是另一条宿主子Agent模型接入方式，不能在安装 MCP 时擅自切换。
+- 主模型：MCP 是委托分身，宿主保留原模型；COCLON `/v1` 是另一条宿主子Agent模型接入方式，不能在安装 MCP 时擅自切换。
 
 
 服务地址以仓库 service.json 的 websiteUrl / origin 或平台 agent.json 的 websiteUrl 为准。服务名 COCLON，简称不是域名，不得据此猜测网址。授权页只勾选必要权限后连接，具体人物在接入后查询与调用；原连接可以复用，不因界面简化而重新授权。

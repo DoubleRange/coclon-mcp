@@ -1,3 +1,7 @@
+## 2026-12-15 · 连接器 1.6.0 与插件 0.6.0 的本地验证
+
+在 DeepSeek Harness 0.2.2-rc.1、Node 24.11.0 上加载插件，使用独立账号、本地服务和模拟模型。普通连接注册 9 个工具，查找、按标识调用、读取收藏和重启复用凭据通过。另测只读笔记连接的工具范围及授权后的工具列表更新。没有操作用户的桌面配置或生产账号。
+
 ## 2026-11-09：DeepSeek Harness 原生插件 0.1.0
 
 固定 DSH 0.2.2-rc.1、Node 24.11.0、pnpm 11.0.0。官方 CLI 成功安装 tarball 到隔离 profile，profile 的 bundles 列表与 --dump-config 均含 dsh-plugin-coclon。官方 Cordis + SystemPrompt + Tools + Native executor 实际加载插件、发现14项命名空间工具；通过真实 stdio → COCLON MCP → 平台 API 取得 connected/reused=true、分身列表，并完成一次工作和结算。卸载后重载再次复用，凭据原字节不变，连接及列表不计费。
