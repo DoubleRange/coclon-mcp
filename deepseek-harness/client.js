@@ -506,6 +506,7 @@ function Panel({ request, installUpdate }) {
 		}
 	};
 	const current = people.find((p) => p.slug === person), account = state?.account, origin = state?.origin || "", trial = account?.mode === "trial", authorized = new Map((state?.roles || []).flatMap((r) => [[r.id, r], [r.slug, r]]));
+	const work = account?.connection?.workAccess !== false;
 	const label = state?.connected ? trial ? "免费试用" : account?.account?.name || "已连接账号" : state?.saved ? state.needsAuthorization ? "连接已过期" : "连接已保存" : "连接 COCLON";
 	return h("section", {
 		className: "coclon-panel",
@@ -520,7 +521,7 @@ function Panel({ request, installUpdate }) {
 			await refresh();
 			await search();
 		})
-	}, busy === "刷新中" ? "刷新中…" : "刷新")), h("div", { className: "cc-account" }, h("div", null, h("h4", null, label), h("p", { className: "cc-muted" }, state?.connected ? "连接已保存 · 切换人物或分身无需重复设置" : state?.saved && !state.needsAuthorization ? "网络恢复后继续使用，无需重新授权" : state ? "试用免登录 · 账号连接只需授权一次" : "读取连接状态…")), h("div", { className: "cc-actions" }, (!state?.connected || !trial) && (!state?.saved || state.needsAuthorization || state.connected) && h("button", {
+	}, busy === "刷新中" ? "刷新中…" : "刷新")), h("div", { className: "cc-account" }, h("div", null, h("h4", null, label), h("p", { className: "cc-muted" }, state?.connected ? work ? "连接已保存 · 切换人物或分身无需重复设置" : "只管理内容 · 不会扣积分" : state?.saved && !state.needsAuthorization ? "网络恢复后继续使用，无需重新授权" : state ? "试用免登录 · 账号连接只需授权一次" : "读取连接状态…")), h("div", { className: "cc-actions" }, (!state?.connected || !trial) && (!state?.saved || state.needsAuthorization || state.connected) && h("button", {
 		className: "cc-primary",
 		disabled: Boolean(busy) || Boolean(pending),
 		onClick: () => run("开始试用", () => connect("trial"))
@@ -530,8 +531,9 @@ function Panel({ request, installUpdate }) {
 	}, busy === "连接账号" ? "连接中…" : "连接账号"), state?.saved && !state.connected && !state.needsAuthorization && h("button", {
 		disabled: Boolean(busy),
 		onClick: () => run("刷新中", refresh)
-	}, "重试连接"), state?.connected && !trial && origin && link(origin + "/studio/api", "管理授权"))), account && h("div", { className: "cc-metrics" }, trial ? h("div", null, h("span", null, "免费剩余"), h("strong", null, account.trial?.remaining ?? "—"), h("span", null, "次")) : h("div", null, h("span", null, "可用积分"), h("strong", null, account.wallet?.balance ?? "—")), !trial && h("div", null, h("span", null, "授权预算剩余"), h("strong", null, account.connection?.remaining ?? "—")), !trial && h("div", null, h("span", null, "单次上限"), h("strong", null, account.connection?.maxCost ?? "—"), h("span", null, "积分"))), state?.connected && h("p", { className: "cc-connection-note" }, trial ? "公开分身共用十次 · 不会自动转为付费" : [
-		account.connection?.scopeMode === "public" ? "公开分身调用" : "指定分身调用",
+	}, "重试连接"), state?.connected && !trial && origin && link(origin + "/studio/api", "管理授权"))), state?.skillOwner && h("p", { className: "cc-connection-note" }, "技能库已连接 · " + state.skillOwner), account && work && h("div", { className: "cc-metrics" }, trial ? h("div", null, h("span", null, "免费剩余"), h("strong", null, account.trial?.remaining ?? "—"), h("span", null, "次")) : h("div", null, h("span", null, "可用积分"), h("strong", null, account.wallet?.balance ?? "—")), !trial && h("div", null, h("span", null, "授权预算剩余"), h("strong", null, account.connection?.remaining ?? "—")), !trial && h("div", null, h("span", null, "单次上限"), h("strong", null, account.connection?.maxCost ?? "—"), h("span", null, "积分"))), state?.connected && h("p", { className: "cc-connection-note" }, trial ? "公开分身共用十次 · 不会自动转为付费" : [
+		...work ? [account.connection?.scopeMode === "public" ? "公开分身调用" : "指定分身调用"] : [],
+		...account.connection?.skillsAccess === "edit" ? ["技能同步"] : [],
 		...account.connection?.profileAccess === "edit" ? ["资料编辑"] : [],
 		...account.connection?.twinAccess === "edit" ? ["分身维护"] : [],
 		...account.connection?.notesAccess !== "none" && account.connection?.notesAccess ? [account.connection.notesAccess === "edit" ? "笔记编辑" : "笔记只读"] : [],

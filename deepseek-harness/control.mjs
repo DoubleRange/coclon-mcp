@@ -22,8 +22,16 @@ export class ControlPanel {
   const config=await read(this.file);let account=null,roles=[],problem='',needsAuthorization=false;
   const saved=Boolean(config?.token&&config.baseUrl===this.origin);
   if(saved){const [identity,catalog]=await Promise.allSettled([this.json('/v1/account',config.token),this.json('/v1/professions',config.token)]);if(identity.status==='fulfilled')account=identity.value;else{needsAuthorization=identity.reason.status===401;problem=needsAuthorization?'连接已过期 · 重新连接':'网络暂不可用 · 已保存的连接保留';}if(catalog.status==='fulfilled')roles=catalog.value.professions||[];else if(!problem)problem='分身列表暂未载入 · 请刷新';}
+  let skillOwner='';
+  if(account?.connection?.skillsAccess!=='edit'){
+   const skills=await read(this.file+'.skills');
+   if(skills?.token&&skills.baseUrl===this.origin){
+    const s=await this.json('/v1/account',skills.token).catch(()=>null);
+    if(s?.connection?.skillsAccess==='edit')skillOwner=s.account?.name||'本人';
+   }
+  }
   const pending=await read(this.file+'.pending'),url=pending?.deadline>Date.now()?this.authorizationUrl(pending.verification_uri_complete):'';
-  return {origin:this.origin,connected:Boolean(account),saved,needsAuthorization,account,roles:roles.map(role=>this.role(role)),selectedId:this.selectedId,pendingUrl:url,pendingExpiresAt:url?pending.deadline:null,problem};
+  return {origin:this.origin,connected:Boolean(account),...(skillOwner?{skillOwner}:{}),saved,needsAuthorization,account,roles:roles.map(role=>this.role(role)),selectedId:this.selectedId,pendingUrl:url,pendingExpiresAt:url?pending.deadline:null,problem};
  }
  role(r){return {id:r.id||r.slug||'',slug:r.slug||'',name:r.name||r.ownerName||'',title:r.serviceTitle||r.title||r.role||'赛博分身',price:r.price??0,personaSlug:r.personaSlug||'',summary:(r.serviceOutcome||r.intro||'').slice(0,240),skills:(r.skillNames||[]).filter(x=>typeof x==='string').slice(0,4).map(x=>x.slice(0,60))};}
  authorizationUrl(value){try{const u=new URL(value);return u.origin===this.origin&&u.pathname==='/connect'?u.href:'';}catch{return '';}}

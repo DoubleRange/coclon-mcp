@@ -11,10 +11,18 @@
 - 本地连接使用清单的 `connection.local`。以下命令需要 Node.js 20.11 以上，先将 `REAL_ORIGIN` 换成站点地址。使用网站分发的归档。
 
 ```sh
-npx --yes --package=REAL_ORIGIN/downloads/coclon-mcp-1.6.0.tgz coclon-mcp --url REAL_ORIGIN
+npx --yes --package=REAL_ORIGIN/downloads/coclon-mcp-1.7.0.tgz coclon-mcp --url REAL_ORIGIN
 ```
 
 命令启动后等待客户端通过标准输入发送消息。旧命令 `real-mcp` 和原凭据路径仍有效。凭据按服务地址保存在 `.real/mcp/`，也可以用 `REAL_CONNECTOR_CONFIG` 指定私有文件。
+
+## 同步技能或记住一次修改
+
+只在用户明确要求时处理指定的技能目录。已有 `real_skills_list` 时复用连接。否则，本地连接器使用 `real_connect({"skills":true})`。只发送一次授权链接，按返回间隔等待确认，再重复调用。主连接不变。远程客户端请求 `real:skills:edit`。
+
+- `coclon-mcp --url REAL_ORIGIN --skills-dir FOLDER` 先在本机比较。FOLDER 是单项技能或包含多个技能的目录。预览不上传本地内容，核对计划后用相同参数附加 `--apply HASH` 执行。目录变动后需重新预览。
+- 只同步其中一项可用 `--only NAME`。从云端下载到空目录可指定 `--skill-id ID`。同一文件两边都有改动时，先比较原文，取得本人选择后用单项技能和 `--prefer local` 或 `--prefer cloud` 重新预览。不会传播删除或自动执行脚本。
+- 提炼做法时先明确获认可的修改和仅适用本次的要求。通过 `real_skills_list` 和 `real_skills_read` 核对目标，用 `real_skills_sync` 的 `lesson` 预览适用场景、做法、例外与检查。没把握就停止。经用户确认后才提交相同参数与 `confirm`，保留原始对话在当前 Agent 中。
 
 ## 使用
 

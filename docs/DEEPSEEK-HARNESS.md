@@ -22,7 +22,7 @@
 先检查当前 profile 是否已有指向同一 COCLON 地址的 `real` / `coclon` 连接。有则复用。没有才在当前 profile 安装插件；不要另外建立一个用户不会启动的 profile。
 
 ```sh
-dsh plugin --profile desktop add https://sellers-sleeping-accounting-retirement.trycloudflare.com/downloads/dsh-plugin-coclon-0.6.0.tgz
+dsh plugin --profile desktop add https://sellers-sleeping-accounting-retirement.trycloudflare.com/downloads/dsh-plugin-coclon-0.7.0.tgz
 ```
 
 `desktop` 必须替换为实际正在使用的 profile；Web 默认通常为 `web`。也可在插件页面添加包地址，或让创造模式下的 Plugin Manager 按当前版本提供的 `install_bundle` 工具 schema 安装此 tarball。不要猜工具参数。先看安装结果，再看工具是否出现：`application: applied` 才是当前会话已应用；`restart-required` 需重启当前 profile；安装失败不算已连接。
@@ -31,7 +31,11 @@ dsh plugin --profile desktop add https://sellers-sleeping-accounting-retirement.
 
 重启或切换分身不重新安装。插件沿用 `.real/mcp/<origin-hash>.json`，亦可在配置中指定已有私有 `credentialFile`。网络失败保留凭据；仅失效、撤销或新的权限需求才重新授权。试用耗尽不能自动转付费。编辑个人资料或分身需本人单独授予对应权限，插件不会发布、改价或扩大授权。
 
-## 原生控制面板（0.6.0）
+## 技能同步
+
+工作台「知识/技能 → 技能 → 用 Agent 整理」可以复制同步口令，或让 Agent 从当前对话提炼一条你认可的做法。已有技能权限时直接使用。缺少权限时通过 `real_connect({"skills":true})` 申请一次，保留原分身连接。先比较改动，再经本人同意保存。只授权同步不会扣分身积分，原有公开版本不变。
+
+## 原生控制面板（0.7.0）
 
 打开 Harness「插件 → COCLON」，即可直接操作：
 
